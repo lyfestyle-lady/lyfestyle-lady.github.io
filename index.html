@@ -3,531 +3,446 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>LYFESTYLE LADY - Management System</title>
+    <title>LYFESTYLE LADY - Ultimate System</title>
+    
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
     <style>
         body { 
             font-family: 'Kanit', sans-serif; 
             background-color: #020617; 
             color: #f1f5f9; 
-            overflow-x: hidden;
-            -webkit-tap-highlight-color: transparent;
             user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
         }
         .glass { 
-            background: rgba(15, 23, 42, 0.85); 
-            backdrop-filter: blur(12px); 
-            -webkit-backdrop-filter: blur(12px);
+            background: rgba(15, 23, 42, 0.9); 
+            backdrop-filter: blur(16px); 
+            -webkit-backdrop-filter: blur(16px);
             border: 1px solid rgba(255,255,255,0.08); 
         }
-        .pink-glow { text-shadow: 0 0 10px rgba(236, 72, 153, 0.5); }
+        .pink-glow { text-shadow: 0 0 15px rgba(236, 72, 153, 0.6); }
+        .tap-scale:active { transform: scale(0.95); }
+        .animate-in { animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
         
-        @keyframes slideUp {
-            from { opacity: 0; transform: translateY(15px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        .animate-in { animation: slideUp 0.4s ease-out forwards; }
-        
-        @keyframes toastIn {
-            from { transform: translateX(100%); opacity: 0; }
-            to { transform: translateX(0); opacity: 1; }
-        }
-        .toast-animate { animation: toastIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
-
-        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
-        
-        .btn-active:active { transform: scale(0.95); }
-        
-        @media (max-width: 640px) {
-            .nav-title { font-size: 1.1rem; }
-            .stat-val { font-size: 1.75rem; }
-            .member-card { padding: 0.85rem; }
-        }
+        /* Disable long press context menu on mobile */
+        * { -webkit-touch-callout: none; }
     </style>
 </head>
-<body class="min-h-screen pb-24 selection:bg-pink-500/30" oncontextmenu="return false;">
+<body>
+    <div id="root"></div>
 
-    <!-- Toast Notification Container -->
-    <div id="toastContainer" class="fixed top-20 right-4 z-[200] space-y-2 pointer-events-none"></div>
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
 
-    <!-- Custom Confirmation Modal -->
-    <div id="confirmModal" class="fixed inset-0 bg-black/90 hidden z-[150] items-center justify-center p-4 backdrop-blur-sm">
-        <div class="glass w-full max-w-sm rounded-3xl p-6 border border-white/10 shadow-2xl animate-in text-center">
-            <div id="confirmIcon" class="w-16 h-16 bg-red-500/20 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">⚠️</div>
-            <h2 id="confirmTitle" class="text-xl font-bold mb-2 text-white">ยืนยันการดำเนินการ</h2>
-            <p id="confirmMessage" class="text-slate-400 text-sm mb-6">คุณแน่ใจหรือไม่ที่จะทำรายการนี้?</p>
-            <div class="flex gap-2">
-                <button id="confirmCancelBtn" class="flex-1 bg-slate-800 py-3 rounded-xl font-bold text-sm hover:bg-slate-700 transition">ยกเลิก</button>
-                <button id="confirmOkBtn" class="flex-1 bg-red-600 py-3 rounded-xl font-bold text-sm hover:bg-red-500 shadow-lg shadow-red-900/20 transition">ยืนยัน</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Navigation Bar -->
-    <nav class="sticky top-0 z-50 glass border-b border-white/5 px-4 sm:px-6 py-3 sm:py-4 flex justify-between items-center">
-        <div class="flex items-center gap-2 sm:gap-3">
-            <div class="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-pink-500 to-purple-600 rounded-lg sm:rounded-xl flex items-center justify-center shadow-lg">
-                <span class="text-lg sm:text-xl font-bold">LD</span>
-            </div>
-            <div>
-                <h1 class="nav-title font-bold tracking-tight text-white pink-glow leading-none">LYFESTYLE LADY</h1>
-                <p class="text-[8px] sm:text-[10px] text-pink-400 uppercase tracking-widest font-semibold mt-0.5">เช็ครายชื่อ มา ขาด ไม่เล่นกิจกรรม</p>
-            </div>
-        </div>
-        <div class="flex gap-1.5 sm:gap-2">
-            <button onclick="toggleHistoryModal()" class="p-2 bg-slate-800 rounded-lg hover:bg-slate-700 btn-active transition" title="History">
-                History
-            </button>
-            <button onclick="toggleAirdropModal()" class="px-3 sm:px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-2 shadow-lg btn-active transition">
-                Airdrop <span class="hidden xs:inline">Airdrop</span>
-            </button>
-            <button onclick="showLoginModal()" class="p-2 bg-pink-600/20 text-pink-500 border border-pink-500/30 rounded-lg hover:bg-pink-500 hover:text-white btn-active transition">
-                Admin
-            </button>
-        </div>
-    </nav>
-
-    <main class="max-w-3xl mx-auto p-4 sm:p-6">
-        <!-- Dashboard Header -->
-        <div class="flex justify-between items-end mb-6 sm:mb-8 animate-in">
-            <div class="flex-1">
-                <p class="text-slate-400 text-[10px] sm:text-sm mb-0.5 sm:mb-1 uppercase tracking-wider font-semibold">ข้อมูลวันที่</p>
-                <h2 id="viewingDateLabel" class="text-xl sm:text-2xl font-bold text-white truncate pr-2">...</h2>
-                <div id="isTodayBadge" class="mt-1.5 sm:mt-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-500/10 text-green-400 border border-green-500/20">
-                    ● วันนี้
-                </div>
-            </div>
-            <div class="text-right shrink-0">
-                <span class="text-slate-500 text-[10px] block mb-0.5">เช็คชื่อแล้ว</span>
-                <div id="statCounter" class="stat-val text-2xl sm:text-3xl font-black text-white tracking-tighter">0/0</div>
-                <div class="w-16 sm:w-24 h-1.5 bg-slate-800 rounded-full mt-1.5 overflow-hidden ml-auto">
-                    <div id="progressBar" class="h-full bg-pink-500 shadow-[0_0_8px_rgba(236,72,153,0.5)] transition-all duration-700" style="width: 0%"></div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Attendance List -->
-        <div id="memberList" class="space-y-2 sm:space-y-3">
-            <!-- Dynamic Content -->
-        </div>
-
-        <!-- Session Control -->
-        <div id="sessionManager" class="mt-8 sm:mt-12 p-4 sm:p-6 glass rounded-2xl border border-white/5 animate-in" style="animation-delay: 0.1s">
-            <h3 class="text-xs sm:text-sm font-bold text-slate-300 mb-4 flex items-center gap-2">
-                <span class="w-1 h-3 sm:w-1.5 sm:h-4 bg-pink-500 rounded-full"></span> 
-                จัดการรอบเช็คชื่อ
-            </h3>
-            <div class="flex gap-2">
-                <input type="time" id="newSessionTime" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:ring-1 focus:ring-pink-500 outline-none transition text-sm">
-                <button onclick="addSession()" class="px-5 py-2.5 bg-white text-black rounded-xl font-bold hover:bg-slate-200 btn-active transition text-sm">เพิ่ม</button>
-            </div>
-            <div id="sessionContainer" class="flex flex-wrap gap-2 mt-4"></div>
-        </div>
-    </main>
-
-    <!-- Modal Login -->
-    <div id="loginModal" class="fixed inset-0 bg-black/90 hidden z-[100] items-center justify-center p-4 backdrop-blur-md">
-        <div class="glass w-full max-w-sm rounded-3xl p-6 sm:p-8 border border-white/10 shadow-2xl">
-            <h2 class="text-xl sm:text-2xl font-bold mb-1 text-white text-center">Admin Access</h2>
-            <p class="text-slate-400 text-[10px] sm:text-xs text-center mb-6">กรุณากรอกรหัสผ่านเพื่อเข้าสู่โหมดจัดการ</p>
-            <input type="password" id="adminPassInput" placeholder="รหัสผ่าน" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-4 text-white mb-6 outline-none focus:border-pink-500 text-center text-xl tracking-widest font-bold">
-            <div class="flex gap-2">
-                <button onclick="closeLoginModal()" class="flex-1 bg-slate-800 py-3 rounded-xl font-bold text-sm">ยกเลิก</button>
-                <button onclick="checkAdminLogin()" class="flex-1 bg-pink-600 py-3 rounded-xl font-bold text-sm">ตกลง</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Admin Panel Modal -->
-    <div id="adminModal" class="fixed inset-0 bg-black/95 hidden z-[90] items-center justify-center p-4">
-        <div class="glass w-full max-w-lg rounded-3xl p-5 sm:p-6 border border-white/10 max-h-[90vh] flex flex-col">
-            <div class="flex justify-between items-center mb-5">
-                <h2 class="text-lg font-bold text-white flex items-center gap-2">
-                    <span class="p-1 bg-pink-500 rounded text-[8px] sm:text-[10px]">ADMIN</span>
-                    ระบบหลังบ้าน
-                </h2>
-                <button onclick="closeAdmin()" class="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-white text-2xl font-light">&times;</button>
-            </div>
-            
-            <div class="overflow-y-auto custom-scrollbar flex-1 pr-1 space-y-6">
-                <!-- Discord Webhook Section -->
-                <div class="bg-indigo-600/10 border border-indigo-500/20 p-4 rounded-2xl">
-                    <h3 class="text-indigo-400 text-xs font-bold uppercase tracking-wider mb-3">Discord Integration</h3>
-                    <input type="text" id="webhookInput" placeholder="Webhook URL" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white outline-none focus:border-indigo-500 text-xs mb-3">
-                    <div class="flex gap-2">
-                        <button onclick="saveWebhook()" class="flex-1 bg-indigo-600 py-2 rounded-lg text-xs font-bold btn-active transition">บันทึก Webhook</button>
-                        <button onclick="manualSyncDiscord()" class="flex-1 bg-slate-800 py-2 rounded-lg text-xs font-bold btn-active transition border border-white/5">ส่ง Log ตอนนี้</button>
-                    </div>
-                    <p class="text-[9px] text-slate-500 mt-2 text-center">ระบบจะสรุปยอดอัตโนมัติทุกวันเวลา 23:59 น.</p>
-                </div>
-
-                <!-- Add Member Section -->
-                <div>
-                    <h3 class="text-slate-400 text-xs font-bold uppercase tracking-wider mb-3">จัดการรายชื่อ</h3>
-                    <div class="flex gap-2 mb-4">
-                        <input type="text" id="newMemberName" placeholder="ชื่อสมาชิกใหม่..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white outline-none focus:border-pink-500 text-sm">
-                        <button onclick="addMember()" class="bg-green-600 px-5 py-2.5 rounded-xl font-bold hover:bg-green-500 btn-active transition text-sm">เพิ่ม</button>
-                    </div>
-                    <div id="adminMemberList" class="space-y-2"></div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- History Modal -->
-    <div id="historyModal" class="fixed inset-0 bg-black/90 hidden z-[80] items-center justify-center p-4">
-        <div class="glass w-full max-w-sm rounded-3xl p-6 border border-white/10">
-            <h2 class="text-lg font-bold mb-4 text-white">📅 ดูย้อนหลัง</h2>
-            <input type="date" id="historyDatePicker" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white mb-5 outline-none focus:border-pink-500">
-            <div class="grid grid-cols-2 gap-2">
-                <button onclick="toggleHistoryModal()" class="bg-slate-800 py-3 rounded-xl font-bold text-sm">ยกเลิก</button>
-                <button onclick="loadSelectedHistory()" class="bg-blue-600 py-3 rounded-xl font-bold text-sm">ตกลง</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Airdrop Modal -->
-    <div id="airdropModal" class="fixed inset-0 bg-black/95 hidden z-[80] items-center justify-center p-2 sm:p-4">
-        <div class="glass w-full max-w-2xl rounded-3xl p-4 sm:p-6 border border-white/10 max-h-[90vh] flex flex-col">
-            <div class="flex justify-between items-center mb-5 px-1">
-                <h2 class="text-lg font-bold text-blue-400">📦 Airdrop Tracking</h2>
-                <button onclick="toggleAirdropModal()" class="text-slate-400 hover:text-white text-3xl font-light">&times;</button>
-            </div>
-            <div id="airdropContent" class="space-y-4 overflow-y-auto custom-scrollbar flex-1 pr-1 pb-4"></div>
-        </div>
-    </div>
-
-    <script>
-        // --- Security System ---
-        document.addEventListener('keydown', function(e) {
-            if (e.keyCode === 123) { e.preventDefault(); return false; }
-            if (e.ctrlKey && e.shiftKey && (e.keyCode === 73 || e.keyCode === 74)) { e.preventDefault(); return false; }
-            if (e.ctrlKey && e.keyCode === 83) { e.preventDefault(); return false; }
-            if (e.ctrlKey && e.keyCode === 85) { e.preventDefault(); return false; }
-        });
-
-        // --- Custom UI Notification Systems ---
-        function showToast(message, type = 'success') {
-            const container = document.getElementById('toastContainer');
-            const toast = document.createElement('div');
-            const colors = { success: 'bg-green-600', error: 'bg-red-600', info: 'bg-indigo-600' };
-            const icons = { success: '✓', error: '✕', info: 'ℹ' };
-            
-            toast.className = `${colors[type]} text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 toast-animate min-w-[200px] pointer-events-auto border border-white/10`;
-            toast.innerHTML = `<span class="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center font-bold text-xs">${icons[type]}</span><span class="text-sm font-bold">${message}</span>`;
-            
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transform = 'translateX(20px)';
-                toast.style.transition = 'all 0.3s ease';
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
-        }
-
-        function showConfirm(title, message, onConfirm) {
-            const modal = document.getElementById('confirmModal');
-            document.getElementById('confirmTitle').innerText = title;
-            document.getElementById('confirmMessage').innerText = message;
-            modal.classList.replace('hidden', 'flex');
-
-            const okBtn = document.getElementById('confirmOkBtn');
-            const cancelBtn = document.getElementById('confirmCancelBtn');
-
-            const cleanup = () => { modal.classList.replace('flex', 'hidden'); okBtn.onclick = null; cancelBtn.onclick = null; };
-            okBtn.onclick = () => { onConfirm(); cleanup(); };
-            cancelBtn.onclick = cleanup;
-        }
-
-        // --- Core State & Persistence ---
-        const ADMIN_PASS = "1234";
-        let members = JSON.parse(localStorage.getItem('lyf_members')) || [{ id: 1, name: 'หัวหน้าแก๊ง' }];
-        let sessions = JSON.parse(localStorage.getItem('lyf_sessions')) || ["18:00", "21:00", "00:00"];
-        let attendance = JSON.parse(localStorage.getItem('lyf_attendance')) || {};
-        let airdrop = JSON.parse(localStorage.getItem('lyf_airdrop')) || {};
-        let webhookUrl = localStorage.getItem('lyf_webhook') || "";
-        let lastSyncDate = localStorage.getItem('lyf_last_sync') || "";
-
-        let currentViewDate = new Date().toLocaleDateString('en-CA');
-        const realToday = new Date().toLocaleDateString('en-CA');
-
-        window.onload = () => {
-            updateViewDateDisplay();
-            renderAll();
-            document.getElementById('webhookInput').value = webhookUrl;
-            
-            // Check for Auto Sync every minute
-            setInterval(checkAutoSync, 60000);
-            checkAutoSync();
+        const firebaseConfig = {
+            apiKey: "AIzaSyCkYshx0RiqLJ6V5YrEGGryK73HKTsC-sU",
+            authDomain: "lyfestylelady.firebaseapp.com",
+            projectId: "lyfestylelady",
+            storageBucket: "lyfestylelady.firebasestorage.app",
+            messagingSenderId: "285510581895",
+            appId: "1:285510581895:web:c71559178d3db2f5608222"
         };
 
-        function updateViewDateDisplay() {
-            const label = document.getElementById('viewingDateLabel');
-            const badge = document.getElementById('isTodayBadge');
-            const dateObj = new Date(currentViewDate);
-            label.innerText = dateObj.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long' });
+        const DISCORD_WEBHOOK_URL = "https://discord.com/api/webhooks/1466156275929976894/qzsTkG4Nci1-U7aHYp0G5D1i8YhnN8tyQy6KnXMQcb6xJLGUKKgBdxS0YQYCG65_5qOl"; // ใส่ Webhook URL ของคุณตรงนี้
 
-            if (currentViewDate === realToday) {
-                badge.className = "mt-1.5 sm:mt-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-500/10 text-green-400 border border-green-500/20";
-                badge.innerText = "● วันนี้";
-            } else {
-                badge.className = "mt-1.5 sm:mt-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-500/10 text-orange-400 border border-orange-500/20";
-                badge.innerText = "● ประวัติ";
-            }
-        }
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+        const appId = "lyfestylelady-v2";
 
-        function renderAll() {
-            renderMemberList();
-            renderSessions();
-            updateStats();
-            saveData();
-        }
-
-        function saveData() {
-            localStorage.setItem('lyf_members', JSON.stringify(members));
-            localStorage.setItem('lyf_sessions', JSON.stringify(sessions));
-            localStorage.setItem('lyf_attendance', JSON.stringify(attendance));
-            localStorage.setItem('lyf_airdrop', JSON.stringify(airdrop));
-            localStorage.setItem('lyf_webhook', webhookUrl);
-            localStorage.setItem('lyf_last_sync', lastSyncDate);
-        }
-
-        // --- Discord Logic ---
-        function saveWebhook() {
-            webhookUrl = document.getElementById('webhookInput').value.trim();
-            saveData();
-            showToast("บันทึก Webhook URL แล้ว", "success");
-        }
-
-        async function sendDiscordLog() {
-            if (!webhookUrl) {
-                showToast("กรุณาตั้งค่า Webhook URL ก่อน", "error");
-                return;
-            }
-
-            const todayData = attendance[realToday] || {};
-            const presentMembers = members.filter(m => todayData[m.id] === 'present');
-            const absentMembers = members.filter(m => todayData[m.id] === 'absent');
-            const noStatusMembers = members.filter(m => !todayData[m.id]);
-
-            const airdropData = airdrop[realToday] || {};
+        function App() {
+            const [user, setUser] = useState(null);
+            const [members, setMembers] = useState([]);
+            const [attendance, setAttendance] = useState({});
+            const [airdrop, setAirdrop] = useState({});
+            const [currentViewDate, setCurrentViewDate] = useState(new Date().toLocaleDateString('en-CA'));
+            const [isLoading, setIsLoading] = useState(true);
             
-            // Generate Embed for Discord
-            const embed = {
-                title: `📊 สรุปรายงานประจำวันที่ ${new Date(realToday).toLocaleDateString('th-TH')}`,
-                color: 0xEC4899, // Pink color
-                description: `สรุปยอดรวมของแก๊ง **LYFESTYLE LADY**`,
-                fields: [
-                    {
-                        name: "✅ มาเช็คชื่อ",
-                        value: presentMembers.length > 0 ? presentMembers.map(m => `• ${m.name}`).join('\n') : "ไม่มี",
-                        inline: true
-                    },
-                    {
-                        name: "❌ ขาดเช็คชื่อ",
-                        value: absentMembers.length > 0 ? absentMembers.map(m => `• ${m.name}`).join('\n') : "ไม่มี",
-                        inline: true
-                    },
-                    {
-                        name: "📦 สรุป Airdrop ตามรอบ",
-                        value: sessions.map(time => {
-                            const count = Object.keys(airdropData[time] || {}).length;
-                            return `**รอบ ${time}:** เข้าร่วม ${count}/${members.length} คน`;
-                        }).join('\n') || "ไม่มีข้อมูล"
+            // UI States
+            const [modal, setModal] = useState({ show: false, title: '', msg: '', type: 'info', onConfirm: null });
+            const [showAdmin, setShowAdmin] = useState(false);
+            const [showAirdrop, setShowAirdrop] = useState(false);
+            const [showHistory, setShowHistory] = useState(false);
+            const [showLogin, setShowLogin] = useState(false);
+            const [toasts, setToasts] = useState([]);
+
+            const realToday = new Date().toLocaleDateString('en-CA');
+            const sessions = ["18:00", "21:00", "00:00"];
+
+            // Block Inspect Element & F12
+            useEffect(() => {
+                const handleKeyDown = (e) => {
+                    if (e.keyCode === 123 || 
+                        (e.ctrlKey && e.shiftKey && e.keyCode === 73) || 
+                        (e.ctrlKey && e.keyCode === 85) || 
+                        (e.ctrlKey && e.keyCode === 83)) {
+                        e.preventDefault();
+                        addToast("⚠️ ระบบป้องกันการแก้ไขโค้ดเปิดทำงาน", "error");
+                        return false;
                     }
-                ],
-                footer: { text: "ระบบจัดการอัตโนมัติ LYFESTYLE LADY" },
-                timestamp: new Date().toISOString()
+                };
+                const handleContextMenu = (e) => e.preventDefault();
+                
+                window.addEventListener('keydown', handleKeyDown);
+                window.addEventListener('contextmenu', handleContextMenu);
+                return () => {
+                    window.removeEventListener('keydown', handleKeyDown);
+                    window.removeEventListener('contextmenu', handleContextMenu);
+                };
+            }, []);
+
+            // Firebase Auth
+            useEffect(() => {
+                const unsubscribe = auth.onAuthStateChanged(u => {
+                    if (u) setUser(u);
+                    else auth.signInAnonymously();
+                });
+                return () => unsubscribe();
+            }, []);
+
+            // Firestore Sync
+            useEffect(() => {
+                if (!user) return;
+                const docRef = db.collection('artifacts').doc(appId).collection('public').doc('mainData');
+                
+                const unsubscribe = docRef.onSnapshot(snap => {
+                    setIsLoading(false);
+                    if (snap.exists) {
+                        const data = snap.data();
+                        setMembers(data.members || []);
+                        setAttendance(data.attendance || {});
+                        setAirdrop(data.airdrop || {});
+                    } else {
+                        docRef.set({ members: [], attendance: {}, airdrop: {} });
+                    }
+                });
+
+                // Auto Discord Log Timer (Check every minute)
+                const timer = setInterval(() => {
+                    const now = new Date();
+                    if (now.getHours() === 23 && now.getMinutes() === 59 && now.getSeconds() === 0) {
+                        sendToDiscord();
+                    }
+                }, 1000);
+
+                return () => { unsubscribe(); clearInterval(timer); };
+            }, [user]);
+
+            const addToast = (msg, type = 'success') => {
+                const id = Date.now();
+                setToasts(prev => [...prev, { id, msg, type }]);
+                setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 3000);
             };
 
-            try {
-                const response = await fetch(webhookUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ embeds: [embed] })
-                });
-                
-                if (response.ok) {
-                    lastSyncDate = realToday;
-                    saveData();
-                    return true;
+            const showAlert = (title, msg, type = 'info', onConfirm = null) => {
+                setModal({ show: true, title, msg, type, onConfirm });
+            };
+
+            const updateDB = async (updates) => {
+                const docRef = db.collection('artifacts').doc(appId).collection('public').doc('mainData');
+                try {
+                    await docRef.set(updates, { merge: true });
+                    addToast("Cloud Synced");
+                } catch (e) {
+                    addToast("Sync Error: " + e.code, "error");
                 }
-            } catch (err) {
-                console.error(err);
-                return false;
-            }
-        }
+            };
 
-        function checkAutoSync() {
-            const now = new Date();
-            const timeStr = now.getHours().toString().padStart(2, '0') + ":" + now.getMinutes().toString().padStart(2, '0');
-            
-            // If it's 23:59 and we haven't synced today yet
-            if (timeStr === "23:59" && lastSyncDate !== realToday) {
-                sendDiscordLog();
-            }
-        }
+            const sendToDiscord = async () => {
+                if (!DISCORD_WEBHOOK_URL) {
+                    addToast("กรุณาตั้งค่า Webhook URL ในโค้ด", "error");
+                    return;
+                }
 
-        function manualSyncDiscord() {
-            showToast("กำลังส่ง Log เข้า Discord...", "info");
-            sendDiscordLog().then(success => {
-                if (success) showToast("ส่ง Log สำเร็จแล้ว!", "success");
-                else showToast("ส่ง Log ล้มเหลว ตรวจสอบ URL", "error");
-            });
-        }
+                const todayAtt = attendance[currentViewDate] || {};
+                const present = members.filter(m => todayAtt[m.id] === 'present').map(m => `🟢 ${m.name}`);
+                const absent = members.filter(m => todayAtt[m.id] === 'absent' || !todayAtt[m.id]).map(m => `🔴 ${m.name}`);
+                
+                const airLog = sessions.map(time => {
+                    const received = members.filter(m => airdrop[currentViewDate]?.[time]?.[m.id]).map(m => m.name);
+                    return `**Session ${time}:** ${received.length > 0 ? received.join(', ') : 'ไม่มีข้อมูล'}`;
+                }).join('\n');
 
-        // --- Standard UI Logic ---
-        function renderMemberList() {
-            const list = document.getElementById('memberList');
-            list.innerHTML = '';
-            members.forEach((member, index) => {
-                const status = (attendance[currentViewDate] && attendance[currentViewDate][member.id]) || null;
-                const div = document.createElement('div');
-                div.className = 'member-card glass p-3 sm:p-4 rounded-xl sm:rounded-2xl flex items-center justify-between border border-white/5 animate-in hover:border-white/10 transition-colors';
-                div.style.animationDelay = `${Math.min(index * 0.03, 0.5)}s`;
-                div.innerHTML = `
-                    <div class="flex items-center gap-3">
-                        <div class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full ${status === 'present' ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]' : status === 'absent' ? 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.6)]' : 'bg-slate-700'}"></div>
-                        <span class="font-bold text-sm sm:text-base ${status === 'absent' ? 'text-slate-500 line-through' : 'text-slate-200'}">${member.name}</span>
+                const payload = {
+                    embeds: [{
+                        title: `📊 สรุปรายงานวันที่ ${currentViewDate}`,
+                        color: 0xEC4899,
+                        fields: [
+                            { name: "✅ มาประชุม", value: present.join('\n') || "ไม่มี", inline: true },
+                            { name: "❌ ขาดประชุม", value: absent.join('\n') || "ไม่มี", inline: true },
+                            { name: "📦 สถานะ AIRDROP", value: airLog }
+                        ],
+                        footer: { text: "LYFESTYLE LADY Auto Logging" },
+                        timestamp: new Date()
+                    }]
+                };
+
+                try {
+                    await fetch(DISCORD_WEBHOOK_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    addToast("ส่งรายงานไป Discord แล้ว");
+                } catch (e) {
+                    addToast("ส่ง Discord ล้มเหลว", "error");
+                }
+            };
+
+            if (isLoading) return (
+                <div className="min-h-screen flex items-center justify-center bg-slate-950">
+                    <div className="w-10 h-10 border-2 border-pink-500 border-t-transparent rounded-full animate-spin"></div>
+                </div>
+            );
+
+            return (
+                <div className="min-h-screen flex flex-col">
+                    {/* Toasts */}
+                    <div className="fixed top-6 left-0 right-0 z-[300] flex flex-col items-center gap-2 pointer-events-none">
+                        {toasts.map(t => (
+                            <div key={t.id} className={`${t.type === 'error' ? 'bg-red-600' : 'bg-pink-600'} text-white px-6 py-3 rounded-2xl shadow-2xl animate-in font-bold text-sm border border-white/20`}>
+                                {t.msg}
+                            </div>
+                        ))}
                     </div>
-                    <div class="flex gap-1.5 sm:gap-2">
-                        <button onclick="setAttendance(${member.id}, 'present')" class="w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl flex items-center justify-center transition-all btn-active ${status === 'present' ? 'bg-green-500 text-white' : 'bg-slate-800/60 text-slate-500 border border-white/5'}">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3.5"><path d="M5 13l4 4L19 7" /></svg>
+
+                    {/* Custom Alert Modal */}
+                    {modal.show && (
+                        <div className="fixed inset-0 z-[400] flex items-center justify-center p-6 bg-black/80 backdrop-blur-sm animate-fade">
+                            <div className="glass p-8 rounded-[40px] w-full max-w-sm border-white/10 shadow-2xl text-center">
+                                <div className="text-4xl mb-4">{modal.type === 'error' ? '⚠️' : modal.type === 'confirm' ? '❓' : '💡'}</div>
+                                <h3 className="text-xl font-bold mb-2 text-white">{modal.title}</h3>
+                                <p className="text-slate-400 mb-8 text-sm">{modal.msg}</p>
+                                <div className="flex gap-3">
+                                    {modal.type === 'confirm' && (
+                                        <button onClick={() => setModal({ ...modal, show: false })} className="flex-1 py-4 bg-slate-800 rounded-2xl font-bold text-slate-300">ยกเลิก</button>
+                                    )}
+                                    <button onClick={() => { 
+                                        if(modal.onConfirm) modal.onConfirm();
+                                        setModal({ ...modal, show: false });
+                                    }} className="flex-1 py-4 bg-pink-600 hover:bg-pink-500 rounded-2xl font-bold text-white shadow-lg shadow-pink-600/20">ตกลง</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Navbar */}
+                    <nav className="p-6 glass sticky top-0 z-50 flex justify-between items-center shadow-xl">
+                        <div>
+                            <h1 className="text-xl font-bold pink-glow text-pink-500 leading-none">LYFESTYLE LADY</h1>
+                            <div className="flex items-center gap-2 mt-1.5">
+                                <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span>
+                                <span className="text-[9px] text-slate-500 font-bold uppercase tracking-widest">Live Cloud Connection</span>
+                            </div>
+                        </div>
+                        <div className="flex gap-2">
+                            <button onClick={sendToDiscord} className="w-10 h-10 flex items-center justify-center glass rounded-xl text-lg tap-scale transition-colors hover:bg-white/5">สรุป</button>
+                            <button onClick={() => setShowHistory(true)} className="w-10 h-10 flex items-center justify-center glass rounded-xl text-lg tap-scale transition-colors hover:bg-white/5">📅</button>
+                            <button onClick={() => setShowLogin(true)} className="w-10 h-10 flex items-center justify-center glass rounded-xl text-lg tap-scale transition-colors hover:bg-white/5">⚙️</button>
+                        </div>
+                    </nav>
+
+                    {/* Stats & List */}
+                    <main className="max-w-xl mx-auto w-full p-6 pb-32 animate-in">
+                        <div className="mb-8 flex justify-between items-center bg-slate-900/40 p-6 rounded-[35px] border border-white/5 shadow-inner">
+                            <div>
+                                <h2 className="text-2xl font-bold text-white tracking-tighter">{currentViewDate === realToday ? "วันนี้ (LIVE)" : currentViewDate}</h2>
+                                <p className="text-xs text-slate-500 font-medium">สรุปสถานะสมาชิกล่าสุด</p>
+                            </div>
+                            <div className="text-right">
+                                <div className="text-4xl font-black text-pink-500 leading-none">
+                                    {members.filter(m => attendance[currentViewDate]?.[m.id] === 'present').length}/{members.length}
+                                </div>
+                                <span className="text-[9px] text-slate-500 font-bold uppercase mt-2 block tracking-widest">Attendance</span>
+                            </div>
+                        </div>
+
+                        <div className="space-y-3">
+                            {members.map(m => {
+                                const status = attendance[currentViewDate]?.[m.id];
+                                return (
+                                    <div key={m.id} className={`glass p-4 rounded-[28px] flex items-center justify-between group transition-all duration-300 ${status === 'present' ? 'border-green-500/20 bg-green-500/5' : ''}`}>
+                                        <div className="flex items-center gap-4 pl-1">
+                                            <div className={`w-2.5 h-2.5 rounded-full transition-all duration-500 ${status === 'present' ? 'bg-green-500 shadow-[0_0_10px_#22c55e]' : status === 'absent' ? 'bg-red-500 shadow-[0_0_10px_#ef4444]' : 'bg-slate-700'}`}></div>
+                                            <span className={`font-semibold text-lg transition-all ${status === 'absent' ? 'text-slate-600 line-through italic' : 'text-slate-100'}`}>{m.name}</span>
+                                        </div>
+                                        <div className="flex gap-2">
+                                            <button 
+                                                onClick={() => {
+                                                    const newAtt = { ...attendance };
+                                                    if (!newAtt[currentViewDate]) newAtt[currentViewDate] = {};
+                                                    newAtt[currentViewDate][m.id] = status === 'present' ? null : 'present';
+                                                    updateDB({ attendance: newAtt });
+                                                }}
+                                                className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all tap-scale ${status === 'present' ? 'bg-green-600 text-white shadow-lg' : 'bg-slate-800 text-slate-500'}`}
+                                            >
+                                                ✓
+                                            </button>
+                                            <button 
+                                                onClick={() => {
+                                                    const newAtt = { ...attendance };
+                                                    if (!newAtt[currentViewDate]) newAtt[currentViewDate] = {};
+                                                    newAtt[currentViewDate][m.id] = status === 'absent' ? null : 'absent';
+                                                    updateDB({ attendance: newAtt });
+                                                }}
+                                                className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all tap-scale ${status === 'absent' ? 'bg-red-600 text-white shadow-lg' : 'bg-slate-800 text-slate-500'}`}
+                                            >
+                                                ✕
+                                            </button>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </main>
+
+                    {/* Floating Button */}
+                    <div className="fixed bottom-8 left-0 right-0 z-40 px-6 flex justify-center">
+                        <button onClick={() => setShowAirdrop(true)} className="w-full max-w-sm py-5 bg-gradient-to-r from-blue-700 to-blue-600 text-white rounded-[28px] font-bold shadow-2xl tap-scale border border-blue-400/20 flex items-center justify-center gap-3">
+                            <span>📦</span>
+                            <span className="text-sm tracking-wide">จัดการระบบ AIRDROP</span>
                         </button>
-                        <button onclick="setAttendance(${member.id}, 'absent')" class="w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl flex items-center justify-center transition-all btn-active ${status === 'absent' ? 'bg-red-500 text-white' : 'bg-slate-800/60 text-slate-500 border border-white/5'}">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3.5"><path d="M6 18L18 6M6 6l12 12" /></svg>
-                        </button>
-                    </div>`;
-                list.appendChild(div);
-            });
-        }
-
-        function renderSessions() {
-            const container = document.getElementById('sessionContainer');
-            container.innerHTML = '';
-            sessions.forEach((time, index) => {
-                const tag = document.createElement('div');
-                tag.className = 'bg-slate-900 border border-slate-700 px-3 py-1.5 rounded-lg text-[10px] sm:text-xs font-bold flex items-center gap-2 animate-in';
-                tag.innerHTML = `🕒 ${time} <button onclick="removeSession(${index})" class="text-red-500 p-0.5 hover:text-white transition">×</button>`;
-                container.appendChild(tag);
-            });
-        }
-
-        function updateStats() {
-            const total = members.length;
-            const present = members.filter(m => attendance[currentViewDate] && attendance[currentViewDate][m.id] === 'present').length;
-            document.getElementById('statCounter').innerText = `${present}/${total}`;
-            document.getElementById('progressBar').style.width = `${total === 0 ? 0 : (present / total) * 100}%`;
-        }
-
-        function setAttendance(memberId, status) {
-            if (!attendance[currentViewDate]) attendance[currentViewDate] = {};
-            attendance[currentViewDate][memberId] = status;
-            renderAll();
-        }
-
-        function toggleHistoryModal() {
-            const modal = document.getElementById('historyModal');
-            modal.classList.toggle('hidden'); modal.classList.toggle('flex');
-            document.getElementById('historyDatePicker').value = currentViewDate;
-        }
-
-        function loadSelectedHistory() {
-            const date = document.getElementById('historyDatePicker').value;
-            if (date) { currentViewDate = date; toggleHistoryModal(); updateViewDateDisplay(); renderAll(); showToast(`โหลดประวัติวันที่ ${date} สำเร็จ`, 'info'); }
-        }
-
-        function showLoginModal() {
-            document.getElementById('loginModal').classList.replace('hidden', 'flex');
-            document.getElementById('adminPassInput').value = '';
-            setTimeout(() => document.getElementById('adminPassInput').focus(), 300);
-        }
-
-        function closeLoginModal() { document.getElementById('loginModal').classList.replace('flex', 'hidden'); }
-
-        function checkAdminLogin() {
-            if (document.getElementById('adminPassInput').value === ADMIN_PASS) { closeLoginModal(); openAdminPanel(); showToast('เข้าสู่ระบบสำเร็จ', 'success'); }
-            else { showToast('รหัสผ่านไม่ถูกต้อง!', 'error'); }
-        }
-
-        function openAdminPanel() { renderAdminList(); document.getElementById('adminModal').classList.replace('hidden', 'flex'); }
-        function closeAdmin() { document.getElementById('adminModal').classList.replace('flex', 'hidden'); }
-
-        function renderAdminList() {
-            const list = document.getElementById('adminMemberList');
-            list.innerHTML = '';
-            members.forEach(member => {
-                const div = document.createElement('div');
-                div.className = 'flex justify-between items-center bg-white/5 p-3 rounded-xl border border-white/5';
-                div.innerHTML = `<span class="font-bold text-white">${member.name}</span><button onclick="removeMember(${member.id})" class="text-red-500 bg-red-500/10 px-3 py-1.5 rounded-lg font-bold btn-active">ลบ</button>`;
-                list.appendChild(div);
-            });
-        }
-
-        function addMember() {
-            const input = document.getElementById('newMemberName');
-            const name = input.value.trim();
-            if (name) { members.push({ id: Date.now(), name }); input.value = ''; renderAdminList(); renderAll(); showToast(`เพิ่มสมาชิก ${name} เรียบร้อย`, 'success'); }
-        }
-
-        function removeMember(id) {
-            const member = members.find(m => m.id === id);
-            showConfirm("ยืนยันการลบ", `ลบคุณ ${member.name} ออกจากระบบ?`, () => { members = members.filter(m => m.id !== id); renderAdminList(); renderAll(); showToast('ลบสมาชิกเรียบร้อย', 'info'); });
-        }
-
-        function addSession() {
-            const time = document.getElementById('newSessionTime').value;
-            if (time && !sessions.includes(time)) { sessions.push(time); sessions.sort(); renderAll(); showToast(`เพิ่มรอบเวลา ${time} สำเร็จ`, 'success'); }
-        }
-
-        function removeSession(index) {
-            showConfirm("ลบรอบเช็คชื่อ", `ลบรอบเวลา ${sessions[index]} ออก?`, () => { sessions.splice(index, 1); renderAll(); showToast('ลบรอบเวลาเรียบร้อย', 'info'); });
-        }
-
-        function toggleAirdropModal() {
-            const modal = document.getElementById('airdropModal');
-            if (modal.classList.contains('hidden')) { renderAirdropContent(); modal.classList.replace('hidden', 'flex'); }
-            else { modal.classList.replace('flex', 'hidden'); }
-        }
-
-        function renderAirdropContent() {
-            const container = document.getElementById('airdropContent');
-            container.innerHTML = sessions.length === 0 ? '<div class="text-center text-slate-500 py-10">ไม่มีข้อมูลรอบเวลา</div>' : '';
-            sessions.forEach(time => {
-                const dayData = airdrop[currentViewDate] || {};
-                const sessionData = dayData[time] || {};
-                const missingCount = members.length - Object.keys(sessionData).length;
-                const sessionDiv = document.createElement('div');
-                sessionDiv.className = 'p-4 sm:p-5 bg-slate-900/40 rounded-2xl border border-white/5 animate-in';
-                sessionDiv.innerHTML = `
-                    <div class="flex justify-between items-center mb-4">
-                        <h3 class="font-bold text-base text-white">รอบ ${time}</h3>
-                        <span class="${missingCount > 0 ? 'text-orange-400 bg-orange-400/10 border-orange-400/20' : 'text-green-400 bg-green-400/10 border-green-400/20'} px-2 py-0.5 rounded text-[10px] font-bold border">
-                            ${missingCount > 0 ? `ขาด ${missingCount}` : 'ครบ'}
-                        </span>
                     </div>
-                    <div class="grid grid-cols-2 xs:grid-cols-2 sm:grid-cols-3 gap-2">
-                        ${members.map(m => {
-                            const isChecked = sessionData[m.id];
-                            return `<button onclick="toggleAirdropCheck('${time}', ${m.id})" class="text-left p-2 rounded-lg text-[10px] flex items-center gap-2 transition-all border ${isChecked ? 'bg-blue-600/20 border-blue-500/50 text-blue-300' : 'bg-slate-800/40 border-white/5 text-slate-500'}">
-                                <div class="w-4 h-4 rounded-sm flex-shrink-0 border ${isChecked ? 'bg-blue-500 border-blue-400' : 'border-slate-600'} flex items-center justify-center text-[10px] text-white">${isChecked ? '✓' : ''}</div>
-                                <span class="truncate font-medium">${m.name}</span>
-                            </button>`;
-                        }).join('')}
-                    </div>`;
-                container.appendChild(sessionDiv);
-            });
+
+                    {/* Login Modal */}
+                    {showLogin && (
+                        <div className="fixed inset-0 bg-black/95 z-[150] flex items-center justify-center p-6 backdrop-blur-xl animate-fade">
+                            <div className="glass p-8 rounded-[40px] w-full max-w-sm border-white/10">
+                                <h2 className="text-2xl font-bold mb-6 text-center text-white">ระบบจัดการรายชื่อ</h2>
+                                <input type="password" id="passInput" placeholder="รหัสผ่าน" className="w-full bg-slate-950 border border-slate-800 rounded-2xl p-5 text-center text-3xl font-bold outline-none focus:border-pink-600 text-white transition-all shadow-inner" autoFocus />
+                                <div className="flex gap-3 mt-8">
+                                    <button onClick={() => setShowLogin(false)} className="flex-1 py-4 bg-slate-800 rounded-2xl font-bold">ปิด</button>
+                                    <button onClick={() => {
+                                        if (document.getElementById('passInput').value === '1234') { setShowLogin(false); setShowAdmin(true); }
+                                        else addToast("รหัสผ่านไม่ถูกต้อง", "error");
+                                    }} className="flex-1 py-4 bg-pink-600 rounded-2xl font-bold tap-scale">ยืนยัน</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Admin/Member Manage Modal */}
+                    {showAdmin && (
+                        <div className="fixed inset-0 bg-black/98 z-[200] flex items-center justify-center p-4 animate-in">
+                            <div className="glass p-6 rounded-[44px] w-full max-w-md h-[85vh] flex flex-col shadow-2xl">
+                                <div className="flex justify-between items-center mb-6">
+                                    <div>
+                                        <h2 className="text-2xl font-bold text-pink-500">จัดการสมาชิก</h2>
+                                        <p className="text-[10px] text-slate-500 font-bold uppercase">Total: {members.length}</p>
+                                    </div>
+                                    <button onClick={() => setShowAdmin(false)} className="w-10 h-10 flex items-center justify-center bg-slate-800 rounded-full text-slate-400">&times;</button>
+                                </div>
+                                <div className="flex gap-2 mb-6 bg-slate-950 p-2 rounded-2xl border border-white/5">
+                                    <input id="memInput" type="text" placeholder="ชื่อสมาชิก..." className="flex-1 bg-transparent px-4 py-2 outline-none text-white" />
+                                    <button onClick={() => {
+                                        const val = document.getElementById('memInput').value;
+                                        if(val) { updateDB({ members: [...members, {id: Date.now(), name: val.trim()}] }); document.getElementById('memInput').value = ''; }
+                                    }} className="bg-green-600 px-6 py-2 rounded-xl font-bold text-sm">เพิ่ม</button>
+                                </div>
+                                <div className="overflow-y-auto flex-1 space-y-2 pr-2 custom-scrollbar">
+                                    {members.map(m => (
+                                        <div key={m.id} className="bg-slate-900/50 p-4 rounded-2xl flex justify-between items-center border border-white/5 animate-in">
+                                            <span className="font-bold text-slate-200">{m.name}</span>
+                                            <button 
+                                                onClick={() => {
+                                                    showAlert("ยืนยันการลบ", `คุณแน่ใจว่าต้องการลบรายชื่อคุณ ${m.name} หรือไม่?`, 'confirm', () => {
+                                                        updateDB({ members: members.filter(x => x.id !== m.id) });
+                                                    });
+                                                }}
+                                                className="text-red-500 text-xs font-bold uppercase p-2 bg-red-500/10 rounded-xl hover:bg-red-500/20 transition-colors"
+                                            >
+                                                ลบออก
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Airdrop Modal */}
+                    {showAirdrop && (
+                         <div className="fixed inset-0 bg-black/98 z-[200] flex items-center justify-center p-4 animate-in">
+                            <div className="glass p-6 rounded-[44px] w-full max-w-2xl h-[90vh] flex flex-col">
+                                <div className="flex justify-between items-center mb-8 px-2">
+                                    <div>
+                                        <h2 className="text-2xl font-black text-blue-500">AIRDROP REPORT</h2>
+                                        <p className="text-[10px] text-slate-500 font-bold uppercase">{currentViewDate}</p>
+                                    </div>
+                                    <button onClick={() => setShowAirdrop(false)} className="w-10 h-10 flex items-center justify-center bg-slate-800 rounded-full text-slate-400">&times;</button>
+                                </div>
+                                <div className="overflow-y-auto flex-1 space-y-6 pr-1 custom-scrollbar">
+                                    {sessions.map(time => {
+                                        const checked = airdrop[currentViewDate]?.[time] || {};
+                                        const count = Object.values(checked).filter(v => v).length;
+                                        return (
+                                            <div key={time} className="bg-slate-900/40 p-6 rounded-[36px] border border-white/5 relative overflow-hidden">
+                                                <div className="flex justify-between items-center mb-6">
+                                                    <h3 className="text-lg font-bold text-blue-400">รอบเวลา {time} น.</h3>
+                                                    <span className="text-[10px] bg-blue-500/20 text-blue-300 px-4 py-1.5 rounded-full font-black">รับแล้ว: {count}</span>
+                                                </div>
+                                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                                    {members.map(m => {
+                                                        const isOk = checked[m.id];
+                                                        return (
+                                                            <button 
+                                                                key={`${time}-${m.id}`}
+                                                                onClick={() => {
+                                                                    const newAir = { ...airdrop };
+                                                                    if(!newAir[currentViewDate]) newAir[currentViewDate] = {};
+                                                                    if(!newAir[currentViewDate][time]) newAir[currentViewDate][time] = {};
+                                                                    newAir[currentViewDate][time][m.id] = !newAir[currentViewDate][time][m.id];
+                                                                    updateDB({ airdrop: newAir });
+                                                                }}
+                                                                className={`p-3 rounded-2xl text-[10px] font-bold border transition-all flex items-center gap-2 tap-scale ${isOk ? 'bg-blue-600/30 border-blue-500/50 text-blue-200 shadow-lg' : 'bg-slate-900 border-white/5 text-slate-500'}`}
+                                                            >
+                                                                <div className={`w-4 h-4 rounded-md border flex items-center justify-center transition-all ${isOk ? 'bg-blue-500 border-blue-400' : 'border-slate-700'}`}>
+                                                                    {isOk && '✓'}
+                                                                </div>
+                                                                <span className="truncate">{m.name}</span>
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                         </div>
+                    )}
+
+                    {/* History Selector Modal */}
+                    {showHistory && (
+                         <div className="fixed inset-0 bg-black/95 z-[200] flex items-center justify-center p-6 backdrop-blur-xl animate-fade">
+                            <div className="glass p-8 rounded-[40px] w-full max-w-sm border-white/10">
+                                <h2 className="text-xl font-bold mb-6 text-white text-center">ดูประวัติย้อนหลัง</h2>
+                                <input type="date" value={currentViewDate} onChange={(e) => setCurrentViewDate(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-2xl p-5 text-white outline-none mb-6 focus:border-pink-600 transition-all shadow-inner" />
+                                <div className="flex gap-2">
+                                    <button onClick={() => { setCurrentViewDate(realToday); setShowHistory(false); }} className="flex-1 py-4 bg-slate-800 rounded-2xl font-bold text-sm">วันนี้</button>
+                                    <button onClick={() => setShowHistory(false)} className="flex-1 py-4 bg-pink-600 rounded-2xl font-bold text-sm shadow-lg shadow-pink-600/20">ยืนยัน</button>
+                                </div>
+                            </div>
+                         </div>
+                    )}
+                </div>
+            );
         }
 
-        function toggleAirdropCheck(time, memberId) {
-            if (!airdrop[currentViewDate]) airdrop[currentViewDate] = {};
-            if (!airdrop[currentViewDate][time]) airdrop[currentViewDate][time] = {};
-            airdrop[currentViewDate][time][memberId] ? delete airdrop[currentViewDate][time][memberId] : airdrop[currentViewDate][time][memberId] = true;
-            saveData(); renderAirdropContent();
-        }
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
     </script>
 </body>
 </html>
