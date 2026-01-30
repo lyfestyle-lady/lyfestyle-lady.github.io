@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>STORY SCOREBOARD - LYFESTYLE LADY</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+    <style>
+        body { 
+            font-family: 'Kanit', sans-serif; 
+            background: #020617;
+            background-image: radial-gradient(circle at 50% -20%, #312e81 0%, transparent 50%);
+            color: #f1f5f9; 
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+            user-select: none; /* ป้องกันการคลุมดำ */
+            -webkit-touch-callout: none;
+        }
+
+        .glass { 
+            background: rgba(15, 23, 42, 0.6); 
+            backdrop-filter: blur(20px); 
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.05); 
+        }
+
+        .logo-raw {
+            width: 160px;
+            height: 160px;
+            object-fit: contain;
+        }
+
+        .pink-glow-img { filter: drop-shadow(0 0 25px rgba(236, 72, 153, 0.5)); }
+        .blue-glow-img { filter: drop-shadow(0 0 25px rgba(59, 130, 246, 0.5)); }
+
+        .score-huge {
+            font-size: 7rem;
+            font-weight: 900;
+            font-style: italic;
+            line-height: 1;
+            letter-spacing: -4px;
+        }
+
+        /* Animations จากหน้าหลัก */
+        .animate-in { animation: slideDown 0.4s ease-out forwards; }
+        @keyframes slideDown {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .animate-up { animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 640px) {
+            .logo-raw { width: 100px; height: 100px; }
+            .score-huge { font-size: 3.5rem; }
+            .card-padding { padding: 2.5rem 1.5rem !important; }
+        }
+    </style>
+</head>
+<body oncontextmenu="return false;"> <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCkYshx0RiqLJ6V5YrEGGryK73HKTsC-sU",
+            authDomain: "lyfestylelady.firebaseapp.com",
+            projectId: "lyfestylelady",
+            storageBucket: "lyfestylelady.firebasestorage.app",
+            messagingSenderId: "285510581895",
+            appId: "1:285510581895:web:c71559178d3db2f5608222"
+        };
+
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const appId = "lyfestylelady-v2";
+
+        function App() {
+            const [matches, setMatches] = useState([]);
+            const [isAdmin, setIsAdmin] = useState(false);
+            const [showLogin, setShowLogin] = useState(false);
+            const [toasts, setToasts] = useState([]);
+            const [formData, setFormData] = useState({
+                gang1Name: 'LYFESTYLE LADY', gang1Logo: '', gang1Score: 0,
+                gang2Name: '', gang2Logo: '', gang2Score: 0,
+                date: new Date().toLocaleDateString('en-CA')
+            });
+
+            // --- ระบบป้องกัน (Security System) ---
+            useEffect(() => {
+                const handleKeyDown = (e) => {
+                    if (e.keyCode === 123 || // F12
+                        (e.ctrlKey && e.shiftKey && e.keyCode === 73) || // Ctrl+Shift+I
+                        (e.ctrlKey && e.keyCode === 85) || // Ctrl+U (View Source)
+                        (e.ctrlKey && e.keyCode === 83)) { // Ctrl+S (Save)
+                        e.preventDefault();
+                        addToast("⚠️ ระบบป้องกันการแก้ไขโค้ดเปิดทำงาน", "error");
+                        return false;
+                    }
+                };
+                window.addEventListener('keydown', handleKeyDown);
+                return () => window.removeEventListener('keydown', handleKeyDown);
+            }, []);
+
+            // ดึงข้อมูลจาก Firebase
+            useEffect(() => {
+                const unsub = db.collection('artifacts').doc(appId).collection('public').doc('scoreboard')
+                    .onSnapshot(snap => {
+                        if (snap.exists) setMatches(snap.data().history || []);
+                    });
+                return unsub;
+            }, []);
+
+            const addToast = (msg, type = 'success') => {
+                const id = Date.now();
+                setToasts(prev => [...prev, { id, msg, type }]);
+                setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 3000);
+            };
+
+            const saveMatch = async () => {
+                if(!formData.gang2Name) return addToast("กรุณาใส่ชื่อคู่แข่ง", "error");
+                const newList = [{ ...formData, id: Date.now() }, ...matches];
+                await db.collection('artifacts').doc(appId).collection('public').doc('scoreboard').set({ history: newList });
+                addToast("บันทึกข้อมูลเรียบร้อยแล้ว");
+            };
+
+            return (
+                <div className="min-h-screen">
+                    {/* ระบบแจ้งเตือน Toasts (เหมือนหน้าหลัก) */}
+                    <div className="fixed top-6 left-0 right-0 z-[300] flex flex-col items-center gap-2 pointer-events-none">
+                        {toasts.map(t => (
+                            <div key={t.id} className={`${t.type === 'error' ? 'bg-red-600' : 'bg-pink-600'} text-white px-6 py-3 rounded-2xl shadow-2xl animate-in font-bold text-sm border border-white/20 pointer-events-auto`}>
+                                {t.msg}
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* Navbar */}
+                    <nav className="p-8 flex justify-between items-center max-w-6xl mx-auto">
+                        <div className="cursor-pointer" onClick={() => window.location.href='index.html'}>
+                            <h1 className="text-4xl font-black text-pink-500 italic uppercase tracking-tighter" style={{textShadow: '0 0 20px rgba(236,72,153,0.5)'}}>HOME</h1>
+                        </div>
+                        <div className="flex gap-4">
+                            <button onClick={() => window.location.href='index.html'} className="glass w-12 h-12 rounded-xl flex items-center justify-center text-xl hover:bg-white/10 transition-all">🏠</button>
+                            <button onClick={() => setShowLogin(true)} className="glass w-12 h-12 rounded-xl flex items-center justify-center text-pink-500 text-xl hover:bg-pink-500/10 transition-all">⚙️</button>
+                        </div>
+                    </nav>
+
+                    <main className="max-w-5xl mx-auto px-6 mt-4 pb-20">
+                        {/* Header Section */}
+                        <div className="glass rounded-[45px] p-12 mb-12 flex justify-between items-center border-white/10 animate-up shadow-2xl">
+                            <div>
+                                <h2 className="text-5xl font-black uppercase italic text-white tracking-tighter">Story GANG History</h2>
+                                <p className="text-slate-500 font-medium text-lg mt-1 tracking-wide">บันทึกการเล่นย้อนหลัง</p>
+                            </div>
+                            <div className="text-right">
+                                <span className="text-7xl font-black text-pink-500 leading-none">{matches.length}</span>
+                                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.3em] mt-2">Matches</p>
+                            </div>
+                        </div>
+
+                        {/* Match List (UI แบบเดิม) */}
+                        <div className="space-y-10">
+                            {matches.map((match, idx) => (
+                                <div key={match.id} className="glass card-padding rounded-[60px] p-16 relative border-white/5 animate-up shadow-2xl" style={{animationDelay: `${idx * 0.1}s`}}>
+                                    <div className="absolute top-10 right-16 text-sm font-bold text-slate-600 tracking-[0.2em]">{match.date}</div>
+
+                                    <div className="flex flex-row items-center justify-between mt-8">
+                                        {/* My Gang */}
+                                        <div className="flex-1 flex flex-col items-center gap-8">
+                                            {match.gang1Logo ? 
+                                                <img src={match.gang1Logo} className="logo-raw pink-glow-img" /> :
+                                                <div className="logo-raw flex items-center justify-center text-8xl font-black text-pink-500 italic">L</div>
+                                            }
+                                            <span className="text-xl font-black text-white uppercase">{match.gang1Name}</span>
+                                        </div>
+
+                                        {/* Score Display */}
+                                        <div className="flex items-center gap-6 sm:gap-14">
+                                            <span className="score-huge text-pink-500" style={{textShadow: '0 0 40px rgba(236,72,153,0.5)'}}>{match.gang1Score}</span>
+                                            <div className="h-2 w-16 sm:w-28 bg-slate-800/50 rounded-full"></div>
+                                            <span className="score-huge text-blue-500" style={{textShadow: '0 0 40px rgba(59,130,246,0.5)'}}>{match.gang2Score}</span>
+                                        </div>
+
+                                        {/* Opponent Gang */}
+                                        <div className="flex-1 flex flex-col items-center gap-8">
+                                            {match.gang2Logo ? 
+                                                <img src={match.gang2Logo} className="logo-raw blue-glow-img" /> :
+                                                <div className="logo-raw flex items-center justify-center text-8xl font-black text-blue-500 italic">?</div>
+                                            }
+                                            <span className="text-xl font-black text-white uppercase">{match.gang2Name}</span>
+                                        </div>
+                                    </div>
+
+                                    {isAdmin && (
+                                        <button onClick={async () => {
+                                            if(confirm('ยืนยันการลบ?')) {
+                                                const filtered = matches.filter(m => m.id !== match.id);
+                                                await db.collection('artifacts').doc(appId).collection('public').doc('scoreboard').set({ history: filtered });
+                                                addToast("ลบข้อมูลแล้ว", "error");
+                                            }
+                                        }} className="w-full mt-10 pt-6 border-t border-white/5 text-red-500/40 text-[10px] font-bold uppercase tracking-widest hover:text-red-500 transition-all">Remove Match Record</button>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* Admin Form */}
+                        {isAdmin && (
+                            <div className="mt-24 glass p-14 rounded-[60px] border-pink-500/20 animate-up shadow-2xl">
+                                <h3 className="text-3xl font-black text-white mb-10 flex items-center gap-4 italic">＋ ADD NEW STORY</h3>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-10">
+                                    <div className="space-y-6">
+                                        <label className="text-[10px] font-black text-pink-500 uppercase tracking-widest ml-2">Your Gang Score</label>
+                                        <input type="text" placeholder="Link โลโก้เรา (PNG)" value={formData.gang1Logo} onChange={e => setFormData({...formData, gang1Logo: e.target.value})} className="w-full bg-black/40 border border-white/5 rounded-2xl p-5 outline-none focus:border-pink-500" />
+                                        <input type="number" placeholder="0" onChange={e => setFormData({...formData, gang1Score: e.target.value})} className="w-full bg-pink-500/5 border border-pink-500/20 rounded-[35px] p-10 text-6xl font-black text-pink-500 text-center" />
+                                    </div>
+                                    <div className="space-y-6">
+                                        <label className="text-[10px] font-black text-blue-500 uppercase tracking-widest ml-2">Opponent Gang</label>
+                                        <input type="text" placeholder="ชื่อแก๊งคู่แข่ง" value={formData.gang2Name} onChange={e => setFormData({...formData, gang2Name: e.target.value})} className="w-full bg-black/40 border border-white/5 rounded-2xl p-5 outline-none focus:border-blue-500 mb-2" />
+                                        <input type="text" placeholder="Link โลโก้คู่แข่ง (PNG)" value={formData.gang2Logo} onChange={e => setFormData({...formData, gang2Logo: e.target.value})} className="w-full bg-black/40 border border-white/5 rounded-2xl p-5 outline-none focus:border-blue-500" />
+                                        <input type="number" placeholder="0" onChange={e => setFormData({...formData, gang2Score: e.target.value})} className="w-full bg-blue-500/5 border border-blue-500/20 rounded-[35px] p-10 text-6xl font-black text-blue-500 text-center" />
+                                    </div>
+                                </div>
+                                <button onClick={saveMatch} className="w-full mt-12 py-8 bg-pink-600 hover:bg-pink-500 rounded-[30px] font-black text-2xl shadow-lg transition-all uppercase italic">บันทึกข้อมูล Story</button>
+                            </div>
+                        )}
+                    </main>
+
+                    {/* Admin Login Modal (เหมือนหน้าหลัก) */}
+                    {showLogin && (
+                        <div className="fixed inset-0 bg-black/95 z-[200] flex items-center justify-center p-6 backdrop-blur-xl animate-fade">
+                            <div className="glass p-8 rounded-[40px] w-full max-w-sm border-white/10 shadow-2xl">
+                                <h2 className="text-2xl font-bold mb-6 text-center text-white italic">ADMIN ACCESS</h2>
+                                <input type="password" id="pw" placeholder="รหัสผ่าน" className="w-full bg-slate-950 border border-slate-800 rounded-2xl p-5 text-center text-3xl font-bold outline-none focus:border-pink-600 text-white transition-all shadow-inner" autoFocus />
+                                <div className="flex gap-3 mt-8">
+                                    <button onClick={() => setShowLogin(false)} className="flex-1 py-4 bg-slate-800 rounded-2xl font-bold">ปิด</button>
+                                    <button onClick={() => {
+                                        if(document.getElementById('pw').value === '1234') { 
+                                            setIsAdmin(true); 
+                                            setShowLogin(false); 
+                                            addToast("🔓 ปลดล็อกโหมดแอดมิน"); 
+                                        } else {
+                                            addToast("รหัสผ่านไม่ถูกต้อง", "error");
+                                        }
+                                    }} className="flex-1 py-4 bg-pink-600 rounded-2xl font-bold shadow-lg">ยืนยัน</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
