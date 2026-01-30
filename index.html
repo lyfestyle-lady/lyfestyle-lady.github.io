@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>LYFESTYLE LADY - Ultimate System</title>
+    <title>LYFESTYLE LADY</title>
     
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap" rel="stylesheet">
@@ -19,25 +19,38 @@
     <style>
         body { 
             font-family: 'Kanit', sans-serif; 
-            background-color: #020617; 
+            /* เพิ่ม 3 บรรทัดนี้เพื่อใส่รูปพื้นหลัง */
+            background-image: url('https://img2.pic.in.th/b898251a1c6bfcc8c1286fdb72e997b8.gif'); /* เปลี่ยน URL รูปได้ตามใจชอบ */
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed; /* ทำให้รูปอยู่กับที่เวลา scroll */
+            
             color: #f1f5f9; 
             user-select: none;
             -webkit-tap-highlight-color: transparent;
             overflow-x: hidden;
         }
+
+        /* ปรับความโปร่งใสของ Glass Effect ให้เห็นพื้นหลังชัดขึ้น */
         .glass { 
-            background: rgba(15, 23, 42, 0.9); 
-            backdrop-filter: blur(16px); 
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255,255,255,0.08); 
-        }
-        .pink-glow { text-shadow: 0 0 15px rgba(236, 72, 153, 0.6); }
-        .tap-scale:active { transform: scale(0.95); }
-        .animate-in { animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
-        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-        
-        /* Disable long press context menu on mobile */
-        * { -webkit-touch-callout: none; }
+    background: rgba(42, 15, 30, 0.7); /* ปรับจาก 0.9 เป็น 0.7 หรือน้อยกว่า */
+    backdrop-filter: blur(12px); 
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgb(255, 170, 245); 
+}
+
+.glow-button {
+    position: relative;
+    overflow: hidden;
+}
+.glow-button::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+}
     </style>
 </head>
 <body>
@@ -79,7 +92,7 @@
             const [toasts, setToasts] = useState([]);
 
             const realToday = new Date().toLocaleDateString('en-CA');
-            const sessions = ["18:00", "21:00", "00:00"];
+            const sessions = ["21:00", "23:00"];
 
             // Block Inspect Element & F12
             useEffect(() => {
@@ -208,7 +221,7 @@
             );
 
             return (
-                <div className="min-h-screen flex flex-col">
+                <div className="min-h-screen flex flex-col bg-black/40"> {/* เพิ่ม bg-black/40 เพื่อให้ข้อความอ่านง่ายขึ้นบนรูปภาพ */}
                     {/* Toasts */}
                     <div className="fixed top-6 left-0 right-0 z-[300] flex flex-col items-center gap-2 pointer-events-none">
                         {toasts.map(t => (
@@ -238,21 +251,61 @@
                         </div>
                     )}
 
-                    {/* Navbar */}
-                    <nav className="p-6 glass sticky top-0 z-50 flex justify-between items-center shadow-xl">
-                        <div>
-                            <h1 className="text-xl font-bold pink-glow text-pink-500 leading-none">LYFESTYLE LADY</h1>
-                            <div className="flex items-center gap-2 mt-1.5">
-                                <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span>
-                                <span className="text-[9px] text-slate-500 font-bold uppercase tracking-widest">Live Cloud Connection</span>
-                            </div>
-                        </div>
-                        <div className="flex gap-2">
-                            <button onClick={sendToDiscord} className="w-10 h-10 flex items-center justify-center glass rounded-xl text-lg tap-scale transition-colors hover:bg-white/5">สรุป</button>
-                            <button onClick={() => setShowHistory(true)} className="w-10 h-10 flex items-center justify-center glass rounded-xl text-lg tap-scale transition-colors hover:bg-white/5">📅</button>
-                            <button onClick={() => setShowLogin(true)} className="w-10 h-10 flex items-center justify-center glass rounded-xl text-lg tap-scale transition-colors hover:bg-white/5">⚙️</button>
-                        </div>
-                    </nav>
+                    {/* Navbar ใหม่ - สวยงามและครบถ้วน */}
+<nav className="sticky top-0 z-50 px-4 py-3">
+    <div className="glass rounded-[24px] px-5 py-3 flex justify-between items-center shadow-2xl border-white/10">
+        <div className="flex flex-col">
+            <h1 className="text-lg font-black pink-glow text-pink-500 tracking-tighter leading-tight">
+                LYFESTYLE <span className="text-white">LADY</span>
+            </h1>
+            <div className="flex items-center gap-1.5">
+                <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+                </span>
+                <span className="text-[8px] text-slate-400 font-bold uppercase tracking-[0.15em]">System Online</span>
+            </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+            {/* ปุ่ม Scoreboard ใหม่ */}
+            <a 
+                href="scoreboard.html" 
+                className="glow-button flex items-center gap-2 bg-slate-900/80 hover:bg-slate-800 px-4 py-2 rounded-xl border border-pink-500/30 transition-all tap-scale group"
+            >
+                <span className="relative z-10 text-lg">🏆</span>
+                <span className="relative z-10 text-[10px] font-bold text-pink-400 hidden sm:block uppercase tracking-wider">Scoreboard</span>
+            </a>
+
+            <div className="h-8 w-[1px] bg-white/10 mx-1"></div>
+
+            {/* กลุ่มปุ่มควบคุม */}
+            <div className="flex gap-1.5">
+                <button 
+                    onClick={sendToDiscord} 
+                    title="ส่งรายงาน"
+                    className="w-10 h-10 flex items-center justify-center bg-white/5 hover:bg-white/10 rounded-xl text-lg transition-all tap-scale border border-white/5"
+                >
+                    สรุป
+                </button>
+                <button 
+                    onClick={() => setShowHistory(true)} 
+                    title="ประวัติ"
+                    className="w-10 h-10 flex items-center justify-center bg-white/5 hover:bg-white/10 rounded-xl text-lg transition-all tap-scale border border-white/5"
+                >
+                    📅
+                </button>
+                <button 
+                    onClick={() => setShowLogin(true)} 
+                    title="ตั้งค่า"
+                    className="w-10 h-10 flex items-center justify-center bg-pink-600/20 hover:bg-pink-600/30 rounded-xl text-lg transition-all tap-scale border border-pink-500/20 text-pink-500"
+                >
+                    ⚙️
+                </button>
+            </div>
+        </div>
+    </div>
+</nav>
 
                     {/* Stats & List */}
                     <main className="max-w-xl mx-auto w-full p-6 pb-32 animate-in">
@@ -311,7 +364,6 @@
                     {/* Floating Button */}
                     <div className="fixed bottom-8 left-0 right-0 z-40 px-6 flex justify-center">
                         <button onClick={() => setShowAirdrop(true)} className="w-full max-w-sm py-5 bg-gradient-to-r from-blue-700 to-blue-600 text-white rounded-[28px] font-bold shadow-2xl tap-scale border border-blue-400/20 flex items-center justify-center gap-3">
-                            <span>📦</span>
                             <span className="text-sm tracking-wide">จัดการระบบ AIRDROP</span>
                         </button>
                     </div>
@@ -391,7 +443,7 @@
                                             <div key={time} className="bg-slate-900/40 p-6 rounded-[36px] border border-white/5 relative overflow-hidden">
                                                 <div className="flex justify-between items-center mb-6">
                                                     <h3 className="text-lg font-bold text-blue-400">รอบเวลา {time} น.</h3>
-                                                    <span className="text-[10px] bg-blue-500/20 text-blue-300 px-4 py-1.5 rounded-full font-black">รับแล้ว: {count}</span>
+                                                    <span className="text-[10px] bg-blue-500/20 text-blue-300 px-4 py-1.5 rounded-full font-black">จำนวนคนที่เล่น: {count}</span>
                                                 </div>
                                                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                                                     {members.map(m => {
